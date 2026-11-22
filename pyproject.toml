@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Do R and Python agree? A measured catalog of where equivalent-looking statistical calls disagree, and what it takes to reconcile them."
 readme = "README.md"
 license = "MIT"
-authors = [{ name = "Gaurav Sood", email = "gsood07@gmail.com" }]
+authors = [{ name = "Gaurav Sood" }]
 keywords = [
     "statistics",
     "differential-testing",
