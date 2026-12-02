@@ -1,0 +1,10 @@
+{
+  "scipy_obrientransform": {
+    "reason": "SciPy 1.16.3 returned an ndarray and 1.18.0 returned a tuple. Convert both equal-length groups to an array before flattening. The original attribute error remains in the journal.",
+    "changes": {"expr": "np.asarray(st.obrientransform(a, b[:8])).ravel()"}
+  },
+  "sm_proportions_chisquare_allpairs": {
+    "reason": "Both releases index the supplied counts by a list of row numbers. Their implementation requires arrays for that operation. Convert the original integer lists to arrays without changing any counts.",
+    "changes": {"expr": "pr.proportions_chisquare_allpairs(np.array([16,25,11]),np.array([35,42,32]),multitest_method='holm').pval_corrected()"}
+  }
+}

@@ -10,8 +10,29 @@ Re-running an R analysis in Python is an ordinary thing to do — a coauthor
 prefers pandas, a reviewer wants the pipeline in one language, a student
 reimplements a published result. This repository measures what that costs.
 
-Sibling to [recite/kasauti](https://github.com/recite/kasauti), which asks the
-other question: did a package's *past* defect corrupt work already published.
+Milaan records discrepancies and the settings that explain them. Its sibling Kasauti dates verified defects across releases and traces their consequences for published analyses. [Kasauti](https://github.com/recite/kasauti)
+
+## Why do results diverge?
+
+<!-- reason-codes:start -->
+For each pair of runs and reported quantity, assign one primary code at the first step shown to change the answer. The two count columns cover 39 flagged pairs among 765 primary comparisons in 500 sampled cases. The last column counts pairs with a diagnosed, material difference for the same intended quantity. Examples can also come from earlier benchmarks or replay checks.
+
+| Reason code | When to assign it | Measured example | Flagged | Same and material |
+|---|---|---|---:|---:|
+| `effective_data` | Compare the rows, values, weights and observation windows passed to the estimator. Use this code if those inputs differ. | The named portfolio returns 33.25% in pandas. Positional pairing in R reports 16.50%, changing return by 16.75 percentage points and assigning the 50% equity weight to wind. [pandas_portfolio_exposure](survey500/results/pairs.csv#L593) | 13 | 6 |
+| `target_quantity` | Hold the inputs fixed and write down the quantity each call computes. Use this code if the definitions differ. | The raw spread is 4.5 and the scaled spread is 6.6717, a 48.26% increase. [scipy_median_abs_deviation](survey500/results/pairs.csv#L669) | 4 | 1 |
+| `point_estimation` | For a shared target, check whether different fitting or smoothing rules change the point estimate even in exact arithmetic. | All eight interior results agree. At the last date the estimates are 20.5 versus 25 units, so the trajectory ends below its previous smoothed value of 22 in pandas and above it in R. [pandas_moving_median](survey500/results/pairs.csv#L509) | 13 | 1 |
+| `inference` | Check how each call constructs a standard error, interval, test or decision once the point estimate is aligned. | The slope standard error was 3.368 in R and 0.478 with the Python three-lag rule. The corresponding t statistics were about 0.6 and 4.3. [hac_standard_error](cases/robust_se/hac_newey_west/NOTES.md) | 5 | 0 |
+| `execution` | Check equivalent mathematical instructions against an independent calculation. Look for implementation defects, stopping rules or random draws. | The 20 VGAM probabilities sum to 0.99266418. Rank one has probability 0.38400225 versus 0.38684004 by direct summation. [cdf_zipfian](survey500/results/pairs.csv#L505) | 3 | 1 |
+| `output` | Match units, parameterizations and extracted values. Use this code if reading equivalent results differently explains the discrepancy. | The current release produced no usable result in the original pipeline. Array conversion restored all 16 scores, identical to the historic release. [scipy_obrientransform](survey500/amendments.json) | 0 | 0 |
+| `unresolved` | Use this when a discrepancy reproduces and the available checks cannot isolate its cause. | A covariance changes from 0.08948 to −0.04588 and the largest entrywise gap is 0.155. The fitted matrices give different directions of association for multiple pairs. The fixture supplies no association-strength or decision benchmark for these covariances. [sklearn_min_cov_det](survey500/results/pairs.csv#L1195) | 1 | 0 |
+
+For each finding, the ledger records the intended quantity, who selected the consequential setting, and what changed on the measured input. An explicit missing-value policy and a silent software default can therefore share a reason code.
+
+Older specifications also carry short tags such as `DEFAULT` and `BUG`. The reason code locates the step where the results first diverge.
+
+[Reason codebook](findings/reason_codes.csv) · [Case-level judgments and evidence](findings/labels.csv) · [Measured pairs](survey500/results/pairs.csv) · [How to update](findings/README.md)
+<!-- reason-codes:end -->
 
 ## What it has found
 
@@ -19,7 +40,7 @@ Every number below was measured by running the thing, not predicted.
 
 | finding | |
 |---|---|
-| `sd(x)` and `np.std(x)` differ on **every vector** | numpy divides by `n`, R by `n-1`; `1.534135400990` against `1.435052263857` |
+| `sd(x)` and `np.std(x)` use different divisors | numpy divides by `n`, R by `n-1`; `1.534135400990` against `1.435052263857` |
 | `t.test` and `ttest_ind` have **opposite defaults** | R is Welch, scipy is Student pooled |
 | `scale()` and `StandardScaler` disagree by the same factor | the `ddof` gap, propagated into every standardized regressor |
 | R and Python's Newey–West standard errors differ **7×** out of the box | neither is wrong; R prewhitens and auto-selects bandwidth, statsmodels does neither |
@@ -31,23 +52,6 @@ Every number below was measured by running the thing, not predicted.
 | `wilcox.test` and `mannwhitneyu` disagree only about **ties** | the asymptotic arithmetic is identical to 12 digits; the automatic choice under ties is not |
 | `lm` and `OLS` agree to the last digit | coefficients, standard errors, R², F — the most-used procedure in the corpus ports cleanly |
 | `quantile` (all nine R types), `cor`, `fisher.test`, `chisq.test`, BH adjustment agree **exactly** | confirmed agreement is a result, not an absence of one |
-
-## Agreement is not correctness, and disagreement is usually not a bug
-
-Most divergence traces to a choice someone made, not to a defect. So every
-documented disagreement carries a **cause**:
-
-| cause | meaning | example |
-|---|---|---|
-| `DEFINITION` | the two functions compute different quantities | `sd` vs `np.std` — different denominator |
-| `DEFAULT` | same quantity, different default option | `t.test` Welch vs `ttest_ind` pooled |
-| `ALGORITHM` | same quantity and options, different numerics | QR vs normal equations on Longley |
-| `IRREDUCIBLE` | cannot agree by construction | seeded RNG streams |
-| `BUG` | one of them is wrong | a metric returning 1.25 on `[0,1]` |
-
-and a **reconciliation** — the exact argument that makes them agree, or an
-explicit statement that none exists. That field is the deliverable: a porting
-guide derived from measurement rather than folklore.
 
 ## The RNG problem, which is not a bug and cannot be fixed
 

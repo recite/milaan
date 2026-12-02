@@ -1,0 +1,8 @@
+stage,label,rule,example_cohort,example_id
+effective_data,Effective data,"Compare the rows, values, weights and observation windows passed to the estimator. Use this code if those inputs differ.",survey,pandas_portfolio_exposure
+target_quantity,Target quantity,"Hold the inputs fixed and write down the quantity each call computes. Use this code if the definitions differ.",survey,scipy_median_abs_deviation
+point_estimation,Point estimation,"For a shared target, check whether different fitting or smoothing rules change the point estimate even in exact arithmetic.",survey,pandas_moving_median
+inference,Uncertainty or decision rule,"Check how each call constructs a standard error, interval, test or decision once the point estimate is aligned.",benchmark,hac_standard_error
+execution,Computational execution,"Check equivalent mathematical instructions against an independent calculation. Look for implementation defects, stopping rules or random draws.",survey,cdf_zipfian
+output,Output and comparison,"Match units, parameterizations and extracted values. Use this code if reading equivalent results differently explains the discrepancy.",incident,scipy_obrientransform
+unresolved,Unresolved,"Use this when a discrepancy reproduces and the available checks cannot isolate its cause.",survey,sklearn_min_cov_det
